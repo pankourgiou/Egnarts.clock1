@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Verdant Codex</title>
+  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Cinzel:wght@300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #010806;
+      --green:   #00c870;
+      --grn-lt:  #60ffb8;
+      --grn-dm:  #004828;
+      --amber:   #d4a820;
+      --amb-lt:  #ffe060;
+      --pale:    #d0ffe8;
+      --second:  #60ffb8;
+      --hand:    #d0ffe8;
+    }
+
+    html, body {
+      width:100%; height:100%;
+      background: var(--bg);
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      overflow:hidden; user-select:none;
+    }
+
+    body::before {
+      content:'';
+      position:fixed; inset:0; pointer-events:none;
+      background: radial-gradient(ellipse 65% 65% at 50% 50%, #020f08 0%, #010806 70%);
+    }
+
+    @keyframes spin    { to{ transform:translate(-50%,-50%) rotate(360deg);  } }
+    @keyframes spinR   { to{ transform:translate(-50%,-50%) rotate(-360deg); } }
+    @keyframes breathe { 0%,100%{opacity:.1} 50%{opacity:.28} }
+    @keyframes fadeUp  { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none} }
+    @keyframes twinkle { 0%,100%{opacity:var(--lo)} 50%{opacity:var(--hi)} }
+    @keyframes float   { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+
+    .star { position:fixed; border-radius:50%; pointer-events:none; }
+
+    .clock-wrap {
+      position:relative; z-index:1;
+      width:min(90vmin,580px); height:min(90vmin,580px);
+      animation:float 9s ease-in-out infinite;
+    }
+
+    .halo {
+      position:absolute; border-radius:50%;
+      top:50%; left:50%;
+      transform:translate(-50%,-50%);
+    }
+    .halo-1 {
+      width:106%; height:106%;
+      border:1.5px solid transparent;
+      border-top-color:rgba(0,200,112,0.55);
+      border-right-color:rgba(212,168,32,0.2);
+      animation:spin 44s linear infinite;
+    }
+    .halo-2 {
+      width:111%; height:111%;
+      border:1px dashed rgba(0,200,112,0.11);
+      border-bottom-color:rgba(0,200,112,0.36);
+      animation:spinR 70s linear infinite;
+    }
+    .halo-3 {
+      width:116%; height:116%;
+      border:1px solid rgba(212,168,32,0.06);
+      border-left-color:rgba(212,168,32,0.2);
+      animation:spin 108s linear infinite;
+    }
+
+    .shell {
+      position:absolute; inset:0; border-radius:50%;
+      background: conic-gradient(
+        #040e06 0deg,  #071406 22deg, #030c05 45deg,
+        #060f06 67deg, #040e06 90deg, #071406 112deg,
+        #030c05 135deg,#060f06 157deg,#040e06 180deg,
+        #071406 202deg,#030c05 225deg,#060f06 247deg,
+        #040e06 270deg,#071406 292deg,#030c05 315deg,
+        #060f06 337deg,#040e06 360deg
+      );
+      box-shadow:
+        0 0 0 2px #003818,
+        0 0 0 4px #010806,
+        0 0 80px rgba(0,180,80,0.25),
+        0 0 180px rgba(0,180,80,0.07),
+        inset 0 0 70px rgba(0,0,0,0.97);
+    }
+
+    .aura {
+      position:absolute; inset:0; border-radius:50%;
+      box-shadow:
+        inset 0 0 90px rgba(0,80,40,0.55),
+        inset 0 0 30px rgba(212,168,32,0.05),
+        0 0 110px rgba(0,140,60,0.18);
+      animation:breathe 7s ease-in-out infinite;
+      pointer-events:none;
+    }
+
+    #faceCanvas {
+      position:absolute; inset:0;
+      border-radius:50%; width:100%; height:100%;
+    }
+
+    .hands { position:absolute; inset:0; border-radius:50%; pointer-events:none; }
+    .hand  {
+      position:absolute; left:50%; bottom:50%;
+      transform-origin:50% 100%;
+      border-radius:3px 3px 1px 1px;
+    }
+    .hand-hour {
+      width:3px; height:24%; margin-left:-1.5px;
+      background:linear-gradient(to top,#002818,var(--pale));
+      box-shadow:0 0 12px rgba(208,255,232,0.5);
+    }
+    .hand-minute {
+      width:2px; height:35%; margin-left:-1px;
+      background:linear-gradient(to top,#003820,var(--hand));
+      box-shadow:0 0 8px rgba(208,255,232,0.35);
+    }
+    .hand-second {
+      width:1px; height:40%; margin-left:-.5px;
+      background:linear-gradient(to top,transparent,var(--grn-lt));
+      box-shadow:0 0 14px rgba(96,255,184,0.9);
+      border-radius:1px;
+    }
+    .hand-second::after {
+      content:''; position:absolute; bottom:-13%; left:-2px;
+      width:5px; height:10%;
+      background:var(--green);
+      border-radius:2px;
+      box-shadow:0 0 8px rgba(0,200,112,0.8);
+    }
+
+    .centre {
+      position:absolute; left:50%; top:50%;
+      transform:translate(-50%,-50%);
+      z-index:10; width:14px; height:14px;
+    }
+    .centre-gem {
+      width:14px; height:14px; border-radius:50%;
+      background:radial-gradient(circle at 35% 30%,var(--grn-lt),var(--green));
+      box-shadow:0 0 20px rgba(0,200,112,0.95),0 0 5px rgba(212,168,32,0.5);
+      position:relative;
+    }
+    .centre-gem::after {
+      content:''; position:absolute; top:50%; left:50%;
+      width:5px; height:5px;
+      background:radial-gradient(circle at 35% 35%,var(--amb-lt),var(--amber));
+      border-radius:50%; transform:translate(-50%,-50%);
+      box-shadow:0 0 7px var(--amber);
+    }
+
+    .info-bar {
+      margin-top:min(3.5vmin,22px); z-index:1;
+      display:flex; flex-direction:column;
+      align-items:center; gap:5px;
+      opacity:0; animation:fadeUp 1.8s 0.5s forwards;
+    }
+    .time-digital {
+      font-family:'IM Fell English SC',serif;
+      font-size:clamp(0.95rem,2.6vmin,1.25rem);
+      color:var(--grn-lt); letter-spacing:0.28em;
+      text-shadow:0 0 22px rgba(96,255,184,0.65);
+    }
+    .date-text {
+      font-family:'Cinzel',serif; font-weight:300;
+      font-size:clamp(0.58rem,1.6vmin,0.75rem);
+      color:var(--grn-dm); letter-spacing:0.2em;
+    }
+    .sub-label {
+      font-family:'Cinzel',serif;
+      font-size:clamp(0.42rem,1.1vmin,0.54rem);
+      color:rgba(0,80,40,0.5); letter-spacing:0.5em; margin-top:2px;
+    }
+
+    .glyph-name {
+      position:fixed; bottom:2rem; left:50%; transform:translateX(-50%);
+      font-family:'IM Fell English SC',serif;
+      font-size:0.7rem; letter-spacing:0.22em;
+      color:var(--amb-lt); opacity:0; transition:opacity 0.5s;
+      text-shadow:0 0 14px rgba(212,168,32,0.7);
+      pointer-events:none; z-index:5; white-space:nowrap;
+    }
+    .glyph-name.show { opacity:1; }
+  </style>
+</head>
+<body>
+<div id="stars"></div>
+
+<div class="clock-wrap" id="clockWrap">
+  <div class="halo halo-1"></div>
+  <div class="halo halo-2"></div>
+  <div class="halo halo-3"></div>
+  <div class="shell"></div>
+  <div class="aura"></div>
+  <canvas id="faceCanvas"></canvas>
+  <div class="hands">
+    <div class="hand hand-hour"   id="hourHand"></div>
+    <div class="hand hand-minute" id="minuteHand"></div>
+    <div class="hand hand-second" id="secondHand"></div>
+    <div class="centre"><div class="centre-gem"></div></div>
+  </div>
+</div>
+
+<div class="info-bar">
+  <div class="time-digital" id="digitalTime"></div>
+  <div class="date-text"    id="dateText"></div>
+  <div class="sub-label">Verdant Codex · Twelve Nameless Hours</div>
+</div>
+<div class="glyph-name" id="glyphName"></div>
+
+<script>
+// ── Starfield ──────────────────────────────────────────────────
+(function(){
+  const c=document.getElementById('stars');
+  for(let i=0;i<130;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    const sz=(Math.random()*1.5+0.3).toFixed(1);
+    const lo=(Math.random()*0.12+0.04).toFixed(2);
+    const hi=(Math.random()*0.45+0.15).toFixed(2);
+    const dur=(Math.random()*5+2).toFixed(1)+'s';
+    const del=(Math.random()*7).toFixed(1)+'s';
+    const col=Math.random()>0.8?'#00c870':Math.random()>0.6?'#d4a820':'#a0c8b0';
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;background:${col};opacity:${lo};--lo:${lo};--hi:${hi};animation:twinkle ${dur} ${del} ease-in-out infinite;`;
+    c.appendChild(s);
+  }
+})();
+
+// ══════════════════════════════════════════════════════════════
+//  12 BRAND NEW MYSTICAL GLYPHS — all completely unique
+//  Inspirations: alchemical notation, mycorrhizal maps,
+//  tide-table marks, deep ocean bioluminescence diagrams,
+//  obsidian mirror script, spore-print patterns,
+//  underground root-language, stellar cartography scratches
+// ══════════════════════════════════════════════════════════════
+
+const HOUR_NAMES = [
+  'Velûn','Othrek','Sarvael','Khûmis','Drelonn','Azythis',
+  'Vorreth','Calmuun','Îsavar','Threnix','Ovlaek','Sûndrath'
+];
+
+const GLYPHS = [
+
+  // 0 = 12 — VELÛN
+  // A tall stem crowned with a blooming three-petal trident,
+  // roots splitting into two asymmetric ground anchors below.
+  // Like a plant glyph from a world with no sun.
+  function(ctx,cx,cy,r){
+    const s=r*0.88;
+    // main stem
+    ctx.beginPath(); ctx.moveTo(cx,cy-s*0.95); ctx.lineTo(cx,cy+s*0.55); ctx.stroke();
+    // three crown petals — each a short curved arc outward
+    [[-0.52,-0.95,-0.22,-0.62],[0,-0.95,0,-s*1.2/s],[ 0.52,-0.95,0.22,-0.62]].forEach(([x1,y1,x2,y2],i)=>{
+      if(i===1){
+        ctx.beginPath(); ctx.moveTo(cx,cy-s*0.95); ctx.lineTo(cx,cy-s*1.2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx,cy-s*1.2,r*0.11,0,Math.PI*2); ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(cx,cy-s*0.95);
+        ctx.quadraticCurveTo(cx+s*x1,cy+s*y1, cx+s*x2,cy+s*y2);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx+s*x2,cy+s*y2,r*0.09,0,Math.PI*2); ctx.fill();
+      }
+    });
+    // crossbar
+    ctx.beginPath(); ctx.moveTo(cx-s*0.32,cy-s*0.28); ctx.lineTo(cx+s*0.32,cy-s*0.28); ctx.stroke();
+    // two asymmetric root anchors
+    ctx.beginPath();
+    ctx.moveTo(cx,cy+s*0.55);
+    ctx.quadraticCurveTo(cx-s*0.55,cy+s*0.65, cx-s*0.7,cy+s*1.0); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx,cy+s*0.55);
+    ctx.quadraticCurveTo(cx+s*0.28,cy+s*0.72, cx+s*0.38,cy+s*1.0); ctx.stroke();
+  },
+
+  // 1 — OTHREK
+  // A wide shallow bowl shape (open omega) with a floating pill
+  // hovering above it connected by two thin filaments. Looks like
+  // an alien measuring instrument.
+  function(ctx,cx,cy,r){
+    const s=r*0.85;
+    // bowl (open arc, opening upward)
+    ctx.beginPath();
+    ctx.arc(cx,cy+s*0.1,s*0.65,Math.PI*0.08,Math.PI*0.92,false); ctx.stroke();
+    // two side feet
+    ctx.beginPath();
+    ctx.moveTo(cx-s*0.64,cy+s*0.2); ctx.lineTo(cx-s*0.64,cy+s*0.62); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx+s*0.64,cy+s*0.2); ctx.lineTo(cx+s*0.64,cy+s*0.62); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx-s*0.76,cy+s*0.62); ctx.lineTo(cx-s*0.52,cy+s*0.62); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx+s*0.76,cy+s*0.62); ctx.lineTo(cx+s*0.52,cy+s*0.62); ctx.stroke();
+    // floating pill above
+    ctx.beginPath();
+    ctx.ellipse(cx,cy-s*0.62,s*0.35,s*0.16,0,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx,cy-s*0.62,r*0.09,0,Math.PI*2); ctx.fill();
+    // two filaments connecting pill to bowl
+    ctx.beginPath(); ctx.moveTo(cx-s*0.2,cy-s*0.46); ctx.lineTo(cx-s*0.26,cy-s*0.18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+s*0.2,cy-s*0.46); ctx.lineTo(cx+s*0.26,cy-s*0.18); ctx.stroke();
+  },
+
+  // 2 — SARVAEL
+  // An asymmetric angular rune — a long diagonal slash, a short
+  // perpendicular blade notched at two-thirds, a barbed serif foot.
+  // Like cuneiform pressed by something with too many fingers.
+  function(ctx,cx,cy,r){
+    const s=r*0.88;
+    // main diagonal slash (top-left to bottom-right)
+    ctx.beginPath(); ctx.moveTo(cx-s*0.62,cy-s*0.9); ctx.lineTo(cx+s*0.62,cy+s*0.9); ctx.stroke();
+    // perpendicular blade at 2/3 down the slash
+    const notchX=cx+s*0.18, notchY=cy+s*0.28;
+    ctx.beginPath(); ctx.moveTo(notchX-s*0.5,notchY-s*0.18); ctx.lineTo(notchX+s*0.28,notchY+s*0.1); ctx.stroke();
+    // second short blade higher
+    ctx.beginPath(); ctx.moveTo(cx-s*0.3,cy-s*0.44); ctx.lineTo(cx+s*0.18,cy-s*0.28); ctx.stroke();
+    // barbed foot
+    ctx.beginPath(); ctx.moveTo(cx+s*0.62,cy+s*0.9); ctx.lineTo(cx+s*0.88,cy+s*0.78); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+s*0.62,cy+s*0.9); ctx.lineTo(cx+s*0.55,cy+s*1.08); ctx.stroke();
+    // top cap dot
+    ctx.beginPath(); ctx.arc(cx-s*0.62,cy-s*0.9,r*0.11,0,Math.PI*2); ctx.fill();
+  },
+
+  // 3 — KHÛMIS
+  // A ringed monocle glyph: a large circle with a smaller circle
+  // offset inside it (not centred), connected by a bridge, with a
+  // long descending tail curving off to the lower-left.
+  function(ctx,cx,cy,r){
+    const s=r*0.82;
+    // outer ring
+    ctx.beginPath(); ctx.arc(cx,cy-s*0.12,s*0.72,0,Math.PI*2); ctx.stroke();
+    // inner offset circle
+    const ix=cx+s*0.2, iy=cy-s*0.22;
+    ctx.beginPath(); ctx.arc(ix,iy,s*0.28,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ix,iy,r*0.1,0,Math.PI*2); ctx.fill();
+    // bridge connecting inner to outer wall
+    ctx.beginPath();
+    ctx.moveTo(cx-s*0.72,cy-s*0.12);
+    ctx.lineTo(cx-s*0.08,cy-s*0.12);
+    ctx.stroke();
+    // long descending tail
+    ctx.beginPath();
+    ctx.moveTo(cx,cy+s*0.6);
+    ctx.bezierCurveTo(cx-s*0.1,cy+s*0.85, cx-s*0.48,cy+s*0.9, cx-s*0.6,cy+s*1.05);
+    ctx.stroke();
+    // tail tip serif
+    ctx.beginPath(); ctx.moveTo(cx-s*0.7,cy+s*1.0); ctx.lineTo(cx-s*0.5,cy+s*1.08); ctx.stroke();
+  },
+
+  // 4 — DRELONN
+  // A solar whorl: a tight central spiral (three turns) with eight
+  // radiating lines of alternating long/short, like a diagram of
+  // something that breathes light.
+  function(ctx,cx,cy,r){
+    const s=r*0.82;
+    // tight three-turn spiral from centre outward
+    ctx.beginPath();
+    for(let i=0;i<=180;i++){
+      const t=i/180;
+      const ang=t*Math.PI*6-Math.PI/2;
+      const rad=t*s*0.38;
+      const x=cx+Math.cos(ang)*rad, y=cy+Math.sin(ang)*rad;
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    // 8 radiating lines (alt long/short)
+    for(let i=0;i<8;i++){
+      const ang=(i/8)*Math.PI*2-Math.PI/2;
+      const inner=s*0.4, outer=i%2===0?s*0.88:s*0.62;
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(ang)*inner,cy+Math.sin(ang)*inner);
+      ctx.lineTo(cx+Math.cos(ang)*outer,cy+Math.sin(ang)*outer);
+      ctx.stroke();
+      // dot at tip of long rays
+      if(i%2===0){
+        ctx.beginPath(); ctx.arc(cx+Math.cos(ang)*outer,cy+Math.sin(ang)*outer,r*0.09,0,Math.PI*2); ctx.fill();
+      }
+    }
+  },
+
+  // 5 — AZYTHIS
+  // A falling feather-spine: a curved central vein with twelve
+  // alternating barbs, shorter on left, longer on right, thinning
+  // toward the pointed tip. Organic, biological, unsettling.
+  function(ctx,cx,cy,r){
+    const s=r*0.9;
+    // central vein — slight rightward curve
+    ctx.beginPath();
+    ctx.moveTo(cx-s*0.1,cy-s*1.0);
+    ctx.bezierCurveTo(cx+s*0.15,cy-s*0.3, cx+s*0.05,cy+s*0.3, cx-s*0.12,cy+s*1.0);
+    ctx.stroke();
+    // 12 barbs — 6 per side, tapering
+    for(let i=0;i<6;i++){
+      const t=i/5;
+      const y=cy-s*0.75+t*s*1.4;
+      // vein x at this y (approximate)
+      const vx=cx+s*(0.08-t*0.16);
+      const lenL=s*(0.16+t*0.12); // left barbs grow
+      const lenR=s*(0.28+t*0.05); // right barbs shrink
+      // right barb (longer)
+      ctx.beginPath();
+      ctx.moveTo(vx,y);
+      ctx.lineTo(vx+lenR,y-s*0.06*(1-t));
+      ctx.stroke();
+      // left barb (shorter)
+      ctx.beginPath();
+      ctx.moveTo(vx,y);
+      ctx.lineTo(vx-lenL,y-s*0.04*(1-t));
+      ctx.stroke();
+    }
+    // tip dot
+    ctx.beginPath(); ctx.arc(cx-s*0.12,cy+s*1.0,r*0.09,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx-s*0.1,cy-s*1.0,r*0.11,0,Math.PI*2); ctx.fill();
+  },
+
+  // 6 — VORRETH
+  // A square rotated 45° (diamond) with its interior divided by
+  // a saltire (×), each quadrant containing a different number of
+  // dots (1,2,3,0). Looks like a counting-seal from an alien caste.
+  function(ctx,cx,cy,r){
+    const s=r*0.8;
+    // diamond outline
+    ctx.beginPath();
+    ctx.moveTo(cx,cy-s); ctx.lineTo(cx+s*0.75,cy);
+    ctx.lineTo(cx,cy+s); ctx.lineTo(cx-s*0.75,cy);
+    ctx.closePath(); ctx.stroke();
+    // saltire interior
+    ctx.beginPath(); ctx.moveTo(cx,cy-s); ctx.lineTo(cx,cy+s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx-s*0.75,cy); ctx.lineTo(cx+s*0.75,cy); ctx.stroke();
+    // top quadrant: 1 dot
+    ctx.beginPath(); ctx.arc(cx,cy-s*0.48,r*0.1,0,Math.PI*2); ctx.fill();
+    // right quadrant: 2 dots
+    ctx.beginPath(); ctx.arc(cx+s*0.28,cy-s*0.14,r*0.08,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx+s*0.28,cy+s*0.14,r*0.08,0,Math.PI*2); ctx.fill();
+    // bottom quadrant: 3 dots
+    [[-0.15,0.38],[0,0.52],[0.15,0.38]].forEach(([dx,dy])=>{
+      ctx.beginPath(); ctx.arc(cx+s*dx,cy+s*dy,r*0.08,0,Math.PI*2); ctx.fill();
+    });
+    // left quadrant: 0 — empty, just a tiny ring
+    ctx.beginPath(); ctx.arc(cx-s*0.28,cy,r*0.13,0,Math.PI*2); ctx.stroke();
+  },
+
+  // 7 — CALMUUN
+  // A swept wing-arc glyph: two long sweeping curves like the wings
+  // of a manta ray, joined at a central node, with a downward
+  // hanging weight like a plumb-line. Gravity-obsessed deity mark.
+  function(ctx,cx,cy,r){
+    const s=r*0.9;
+    // left wing sweep
+    ctx.beginPath();
+    ctx.moveTo(cx,cy-s*0.08);
+    ctx.bezierCurveTo(cx-s*0.3,cy-s*0.55, cx-s*0.82,cy-s*0.45, cx-s*1.0,cy-s*0.02);
+    ctx.stroke();
+    // right wing sweep
+    ctx.beginPath();
+    ctx.moveTo(cx,cy-s*0.08);
+    ctx.bezierCurveTo(cx+s*0.3,cy-s*0.55, cx+s*0.82,cy-s*0.45, cx+s*1.0,cy-s*0.02);
+    ctx.stroke();
+    // trailing edge of left wing (lower curve)
+    ctx.beginPath();
+    ctx.moveTo(cx-s*1.0,cy-s*0.02);
+    ctx.bezierCurveTo(cx-s*0.82,cy+s*0.2, cx-s*0.3,cy+s*0.22, cx,cy+s*0.12);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx+s*1.0,cy-s*0.02);
+    ctx.bezierCurveTo(cx+s*0.82,cy+s*0.2, cx+s*0.3,cy+s*0.22, cx,cy+s*0.12);
+    ctx.stroke();
+    // plumb-line down
+    ctx.beginPath(); ctx.moveTo(cx,cy+s*0.12); ctx.lineTo(cx,cy+s*0.88); ctx.stroke();
+    // weight diamond
+    ctx.beginPath();
+    ctx.moveTo(cx,cy+s*0.88); ctx.lineTo(cx+s*0.14,cy+s*1.0);
+    ctx.lineTo(cx,cy+s*1.12); ctx.lineTo(cx-s*0.14,cy+s*1.0);
+    ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx,cy-s*0.06,r*0.12,0,Math.PI*2); ctx.fill();
+  },
+
+  // 8 — ÎSAVAR
+  // A recursive square within square within square, but each inner
+  // square is rotated 22.5° more than the previous. Like looking
+  // down a dimensional shaft into nothing.
+  function(ctx,cx,cy,r){
+    const s=r*0.85;
+    const sizes=[s*0.9,s*0.62,s*0.36];
+    const rots=[0,Math.PI/8,Math.PI/4];
+    sizes.forEach((hs,i)=>{
+      ctx.save();
+      ctx.translate(cx,cy);
+      ctx.rotate(rots[i]);
+      ctx.beginPath();
+      ctx.moveTo(-hs,-hs); ctx.lineTo(hs,-hs);
+      ctx.lineTo(hs,hs);   ctx.lineTo(-hs,hs);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    });
+    // connecting lines from outer corners to inner corners
+    [0,1,2,3].forEach(i=>{
+      const a1=(i/4)*Math.PI*2+Math.PI/4;
+      const a2=a1+Math.PI/8;
+      const outerR=s*0.9*Math.SQRT2;
+      const innerR=s*0.62*Math.SQRT2;
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a1)*outerR,cy+Math.sin(a1)*outerR);
+      ctx.lineTo(cx+Math.cos(a2)*innerR,cy+Math.sin(a2)*innerR);
+      ctx.globalAlpha=0.35;
+      ctx.stroke();
+      ctx.globalAlpha=1;
+    });
+    ctx.beginPath(); ctx.arc(cx,cy,r*0.12,0,Math.PI*2); ctx.fill();
+  },
+
+  // 9 — THRENIX
+  // A split-tongue serpent head viewed from above: two symmetrical
+  // curved fangs arcing outward from a central maw, with a hood
+  // flare behind and beady pit-organ dots.
+  function(ctx,cx,cy,r){
+    const s=r*0.88;
+    // hood flare (wide ellipse at top)
+    ctx.beginPath();
+    ctx.ellipse(cx,cy-s*0.38,s*0.82,s*0.32,0,0,Math.PI*2); ctx.stroke();
+    // maw opening
+    ctx.beginPath();
+    ctx.moveTo(cx-s*0.22,cy-s*0.06);
+    ctx.bezierCurveTo(cx-s*0.12,cy+s*0.18, cx+s*0.12,cy+s*0.18, cx+s*0.22,cy-s*0.06);
+    ctx.stroke();
+    // left fang arc
+    ctx.beginPath();
+    ctx.moveTo(cx-s*0.22,cy-s*0.06);
+    ctx.bezierCurveTo(cx-s*0.5,cy+s*0.3, cx-s*0.78,cy+s*0.55, cx-s*0.62,cy+s*0.9);
+    ctx.stroke();
+    // right fang arc
+    ctx.beginPath();
+    ctx.moveTo(cx+s*0.22,cy-s*0.06);
+    ctx.bezierCurveTo(cx+s*0.5,cy+s*0.3, cx+s*0.78,cy+s*0.55, cx+s*0.62,cy+s*0.9);
+    ctx.stroke();
+    // fang tips
+    ctx.beginPath(); ctx.arc(cx-s*0.62,cy+s*0.9,r*0.1,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx+s*0.62,cy+s*0.9,r*0.1,0,Math.PI*2); ctx.fill();
+    // pit-organ heat dots
+    ctx.beginPath(); ctx.arc(cx-s*0.3,cy-s*0.28,r*0.09,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx+s*0.3,cy-s*0.28,r*0.09,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx,cy-s*0.38,r*0.11,0,Math.PI*2); ctx.fill();
+  },
+
+  // 10 — OVLAEK
+  // A tide-table ideograph: five horizontal parallel lines of
+  // varying widths (like a musical staff) with two vertical
+  // markers cutting through at asymmetric positions, and a
+  // wave-crest flourish above the top line.
+  function(ctx,cx,cy,r){
+    const s=r*0.88;
+    const lineY=[-0.72,-0.36,0,0.36,0.72];
+    const lineW=[0.55,0.72,0.82,0.68,0.5];
+    // five staff lines
+    lineY.forEach((dy,i)=>{
+      const w=lineW[i]*s;
+      ctx.beginPath();
+      ctx.moveTo(cx-w,cy+s*dy); ctx.lineTo(cx+w,cy+s*dy);
+      ctx.lineWidth= (i===2)?1.4:0.9;
+      ctx.stroke();
+    });
+    ctx.lineWidth=1;
+    // left vertical marker (at 1/3)
+    ctx.beginPath(); ctx.moveTo(cx-s*0.28,cy-s*0.72); ctx.lineTo(cx-s*0.28,cy+s*0.72); ctx.stroke();
+    // right vertical marker (at 2/3 + asymmetric)
+    ctx.beginPath(); ctx.moveTo(cx+s*0.42,cy-s*0.72); ctx.lineTo(cx+s*0.42,cy+s*0.72); ctx.stroke();
+    // wave-crest above top line
+    ctx.beginPath();
+    ctx.moveTo(cx-s*0.5,cy-s*0.72);
+    ctx.bezierCurveTo(cx-s*0.25,cy-s*1.05, cx+s*0.1,cy-s*1.05, cx+s*0.35,cy-s*0.72);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx-s*0.28,cy,r*0.11,0,Math.PI*2); ctx.fill();
+  },
+
+  // 11 — SÛNDRATH
+  // A glyph that looks like an alien eye-of-god triangle BUT
+  // with the inner eye replaced by a complex knotwork of three
+  // interlocking crescents, and each outer corner sprouting a
+  // different appendage: a dot, a spike, a small ring.
+  function(ctx,cx,cy,r){
+    const s=r*0.88;
+    // outer triangle (wide, low)
+    ctx.beginPath();
+    ctx.moveTo(cx,cy-s*0.95); ctx.lineTo(cx+s*0.9,cy+s*0.65);
+    ctx.lineTo(cx-s*0.9,cy+s*0.65); ctx.closePath(); ctx.stroke();
+    // three interlocking crescents in centre
+    const cr=s*0.28;
+    [[-0.22,-0.15],[0.22,-0.15],[0,0.2]].forEach(([dx,dy],i)=>{
+      const ox=cx+s*dx, oy=cy+s*dy;
+      // outer arc
+      ctx.beginPath(); ctx.arc(ox,oy,cr,Math.PI*(0.3+i*0.67),Math.PI*(1.3+i*0.67),false); ctx.stroke();
+      // inner arc
+      ctx.beginPath(); ctx.arc(ox+cr*0.3*Math.cos(Math.PI*(0.8+i*0.67)),
+        oy+cr*0.3*Math.sin(Math.PI*(0.8+i*0.67)),cr*0.62,
+        Math.PI*(0.35+i*0.67),Math.PI*(1.25+i*0.67),false); ctx.stroke();
+    });
+    // corner appendages: top=spike, right=dot, left=ring
+    ctx.beginPath(); ctx.moveTo(cx,cy-s*0.95); ctx.lineTo(cx,cy-s*1.18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx,cy-s*1.1); ctx.lineTo(cx-s*0.1,cy-s*0.98); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx+s*0.9,cy+s*0.65,r*0.11,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx-s*0.9,cy+s*0.65,r*0.16,0,Math.PI*2); ctx.stroke();
+  },
+];
+
+// ══════════════════════════════════════════════════════════════
+//  CANVAS FACE RENDERER
+// ══════════════════════════════════════════════════════════════
+const wrap   = document.getElementById('clockWrap');
+const canvas = document.getElementById('faceCanvas');
+
+function inCircle(px,py,cx,cy,r){ return (px-cx)**2+(py-cy)**2 < r*r; }
+function distN(px,py,cx,cy,R){ return Math.sqrt((px-cx)**2+(py-cy)**2)/R; }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+function drawFace(hour){
+  const size=wrap.offsetWidth;
+  canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  const cx=size/2, cy=size/2;
+  const faceR=size/2*0.90;
+
+  ctx.clearRect(0,0,size,size);
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,faceR,0,Math.PI*2); ctx.clip();
+
+  // bg gradient
+  const bg=ctx.createRadialGradient(cx,cy*0.82,0,cx,cy,faceR);
+  bg.addColorStop(0,'#081a0c');
+  bg.addColorStop(0.55,'#040e06');
+  bg.addColorStop(1,'#020608');
+  ctx.fillStyle=bg;
+  ctx.beginPath(); ctx.arc(cx,cy,faceR,0,Math.PI*2); ctx.fill();
+
+  // grid
+  const COLS=13, ROWS=13;
+  const cellW=(faceR*2)/COLS;
+  const cellH=(faceR*2)/ROWS;
+  const startX=cx-faceR, startY=cy-faceR;
+
+  // hour positions
+  const hourRadius=faceR*0.78;
+  const hourCells=new Set();
+  const hourInfo=[];
+  for(let i=0;i<12;i++){
+    const ang=(i*30-90)*Math.PI/180;
+    const hx=cx+hourRadius*Math.cos(ang);
+    const hy=cy+hourRadius*Math.sin(ang);
+    const col=Math.floor((hx-startX)/cellW);
+    const row=Math.floor((hy-startY)/cellH);
+    hourCells.add(`${col},${row}`);
+    hourInfo.push({cx:hx,cy:hy,idx:i});
+  }
+
+  // ── PASS 1: background manuscript glyphs ─────────────────
+  const BG=cellW*0.37;
+  for(let row=0;row<ROWS;row++){
+    for(let col=0;col<COLS;col++){
+      const cellCX=startX+col*cellW+cellW/2;
+      const cellCY=startY+row*cellH+cellH/2;
+      if(!inCircle(cellCX,cellCY,cx,cy,faceR*0.91)) continue;
+      if(hourCells.has(`${col},${row}`)) continue;
+      const d=distN(cellCX,cellCY,cx,cy,faceR);
+      const opacity=lerp(0.05,0.21,d*1.12);
+      const gi=(col*7+row*3+col*row+col+row*5)%12;
+      ctx.save();
+      ctx.globalAlpha=opacity;
+      ctx.strokeStyle='#00c870';
+      ctx.fillStyle='#00c870';
+      ctx.lineWidth=0.55;
+      ctx.lineCap='round'; ctx.lineJoin='round';
+      GLYPHS[gi](ctx,cellCX,cellCY,BG);
+      ctx.restore();
+    }
+  }
+
+  // ── PASS 2: tick marks ────────────────────────────────────
+  for(let i=0;i<60;i++){
+    const ang=(i/60)*Math.PI*2-Math.PI/2;
+    const isMaj=i%5===0;
+    const inner=faceR*(isMaj?0.88:0.92);
+    const outer=faceR*0.965;
+    ctx.beginPath();
+    ctx.moveTo(cx+inner*Math.cos(ang),cy+inner*Math.sin(ang));
+    ctx.lineTo(cx+outer*Math.cos(ang),cy+outer*Math.sin(ang));
+    ctx.strokeStyle=isMaj?'rgba(0,200,112,0.38)':'rgba(0,130,60,0.18)';
+    ctx.lineWidth=isMaj?1.2:0.7;
+    ctx.stroke();
+  }
+
+  // ── PASS 3: hour glyphs ───────────────────────────────────
+  const HR=cellW*0.78;
+  hourInfo.forEach(({cx:hx,cy:hy,idx})=>{
+    const isActive=idx===hour;
+    ctx.save();
+    ctx.lineCap='round'; ctx.lineJoin='round';
+    if(isActive){
+      ctx.shadowColor='#ffe060';
+      ctx.shadowBlur=22;
+      ctx.strokeStyle='#ffe060';
+      ctx.fillStyle='#ffe060';
+      ctx.lineWidth=1.9;
+      ctx.globalAlpha=1;
+    } else {
+      ctx.strokeStyle='#60ffb8';
+      ctx.fillStyle='#60ffb8';
+      ctx.lineWidth=1.2;
+      ctx.globalAlpha=0.78;
+      ctx.shadowColor='rgba(96,255,184,0.3)';
+      ctx.shadowBlur=5;
+    }
+    GLYPHS[idx](ctx,hx,hy,HR);
+    ctx.restore();
+
+    // subtle numeral below glyph
+    const numAng=(idx*30-90)*Math.PI/180;
+    const numR=hourRadius+HR*1.1;
+    const numX=cx+numR*Math.cos(numAng);
+    const numY=cy+numR*Math.sin(numAng);
+    if(!inCircle(numX,numY,cx,cy,faceR*0.94)) return;
+    ctx.save();
+    ctx.font=`${Math.round(HR*0.52)}px "Cinzel",serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.globalAlpha=isActive?0.92:0.28;
+    ctx.fillStyle=isActive?'#ffe060':'#40c880';
+    ctx.shadowColor=isActive?'#ffe060':'transparent';
+    ctx.shadowBlur=isActive?10:0;
+    ctx.fillText(idx===0?12:idx,numX,numY);
+    ctx.restore();
+  });
+
+  // ── PASS 4: structural rings ──────────────────────────────
+  ctx.beginPath(); ctx.arc(cx,cy,faceR*0.56,0,Math.PI*2);
+  ctx.strokeStyle='rgba(0,160,80,0.15)';
+  ctx.lineWidth=0.8; ctx.setLineDash([3,4]); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath(); ctx.arc(cx,cy,faceR*0.958,0,Math.PI*2);
+  ctx.strokeStyle='rgba(0,200,112,0.13)';
+  ctx.lineWidth=1; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(cx,cy,faceR*0.28,0,Math.PI*2);
+  ctx.strokeStyle='rgba(0,160,80,0.08)';
+  ctx.lineWidth=0.6; ctx.stroke();
+
+  ctx.restore();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CLOCK ENGINE
+// ══════════════════════════════════════════════════════════════
+const hourHand  =document.getElementById('hourHand');
+const minuteHand=document.getElementById('minuteHand');
+const secondHand=document.getElementById('secondHand');
+const digitalEl =document.getElementById('digitalTime');
+const dateEl    =document.getElementById('dateText');
+const nameEl    =document.getElementById('glyphName');
+
+const DAYS  =['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const SEPS  =['✦','⁂','✧','⊕','✵','⊛'];
+function pad(n){ return String(n).padStart(2,'0'); }
+
+let lastHour=-1;
+drawFace(new Date().getHours()%12);
+window.addEventListener('resize',()=>drawFace(new Date().getHours()%12));
+
+function tick(){
+  const now=new Date();
+  const h=now.getHours(),m=now.getMinutes(),s=now.getSeconds(),ms=now.getMilliseconds();
+  secondHand.style.transform=`rotate(${(s+ms/1000)*6}deg)`;
+  minuteHand.style.transform=`rotate(${(m+s/60)*6}deg)`;
+  hourHand.style.transform=`rotate(${((h%12)+m/60)*30}deg)`;
+  const hh=h%12||12;
+  const sep=SEPS[Math.floor(s/10)%SEPS.length];
+  digitalEl.textContent=`${pad(hh)} ${sep} ${pad(m)} ${sep} ${pad(s)}`;
+  dateEl.textContent=`${DAYS[now.getDay()]}  ·  ${MONTHS[now.getMonth()]} ${now.getDate()},  ${now.getFullYear()}`;
+  const hr=h%12;
+  if(hr!==lastHour){
+    lastHour=hr;
+    drawFace(hr);
+    nameEl.textContent='✦  '+HOUR_NAMES[hr]+'  ✦';
+    nameEl.classList.add('show');
+    setTimeout(()=>nameEl.classList.remove('show'),4000);
+  }
+}
+tick();
+setInterval(tick,50);
+</script>
+</body>
+</html>
